@@ -528,7 +528,7 @@
   ];
 
   var DAY_START = 8;
-  var DAY_END = 18;
+  var DAY_END = 19;
   var DAY_NAMES = ['DOM','SEG','TER','QUA','QUI','SEX','SAB'];
 
   var state = {
@@ -786,7 +786,7 @@
           var booking = wholeBooking(room.id, dateISO, time);
           var btn = document.createElement('button');
           btn.className = 'slot-btn' + (booking ? ' occupied' : '') + (past ? ' past' : '');
-          btn.textContent = booking ? firstName(booking.name) : 'livre';
+          btn.textContent = booking ? firstName(booking.name) : (past ? 'encerrado' : 'livre');
           if (!past){
             btn.onclick = function(dISO, t, b){
               return function(){
@@ -809,7 +809,7 @@
           else if (wb) wholeCls += ' occupied';
           else if (chairsUsed) wholeCls += ' disabled';
           wholeBtn.className = wholeCls;
-          wholeBtn.textContent = wb ? 'sala · ' + firstName(wb.name) : 'sala inteira';
+          wholeBtn.textContent = wb ? 'sala · ' + firstName(wb.name) : (past ? 'encerrado' : 'sala inteira');
           if (!past){
             wholeBtn.onclick = function(dISO, t, wbk, used){
               return function(){
