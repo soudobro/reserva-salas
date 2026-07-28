@@ -5,24 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Reserva de salas</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800;900&family=Inter:wght@400;500;600&display=swap');
 
   :root{
-    --bg:#EEF1EC;
+    --bg:#F1F3F8;
     --panel:#FFFFFF;
-    --ink:#1C2B2A;
-    --ink-soft:#5B6B67;
-    --line:#D9DFD8;
-    --accent:#3D6E8C;
-    --accent-dark:#294A5F;
-    --available:#2F6F63;
-    --available-bg:#E3EFE9;
-    --occupied:#9B4A42;
-    --occupied-bg:#F3E3E0;
-    --board:#1C2B2A;
-    --board-ink:#EEF1EC;
-    --amber:#C98A2E;
+    --ink:#22305C;
+    --ink-soft:#6B7690;
+    --line:#DCE2F0;
+    --accent:#5188DF;
+    --accent-dark:#2A3E7E;
+    --available:#5188DF;
+    --available-bg:#EAF1FC;
+    --occupied:#2A3E7E;
+    --occupied-bg:#E4E8F3;
+    --board:#2A3E7E;
+    --board-ink:#FFFFFF;
+    --highlight:#F6ED75;
+    --highlight-ink:#2A3E7E;
+    --error:#C24B4B;
+    --error-bg:#F7E6E6;
   }
 
   *{ box-sizing:border-box; }
@@ -49,60 +53,74 @@
   header.top .wrap{ display:flex; flex-direction:column; gap:6px; }
 
   .brand{
-    font-family:'Space Grotesk', sans-serif;
-    font-weight:700;
+    font-family:'Barlow', sans-serif;
+    font-weight:800;
     font-size:26px;
-    letter-spacing:0.3px;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
     display:flex;
     align-items:baseline;
     gap:10px;
   }
 
-  .brand .dot{ width:9px; height:9px; border-radius:50%; background:var(--amber); display:inline-block; }
+  .brand .dot{ width:9px; height:9px; border-radius:50%; background:var(--highlight); display:inline-block; }
 
   .brand-sub{
-    font-family:'IBM Plex Mono', monospace;
-    font-size:12.5px;
-    letter-spacing:1.5px;
+    font-family:'Barlow', sans-serif;
+    font-weight:600;
+    font-size:13px;
+    letter-spacing:1px;
     text-transform:uppercase;
-    color:#9FB0AC;
+    color:#B7C3E8;
+  }
+
+  .week-nav-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-top:14px;
   }
 
   .week-strip{
-    margin-top:14px;
     display:flex;
     gap:8px;
     flex-wrap:wrap;
-    font-family:'IBM Plex Mono', monospace;
+    font-family:'Barlow', sans-serif;
+    font-weight:600;
     font-size:12.5px;
+    text-transform:uppercase;
   }
 
+  .week-nav-btn{
+    background:transparent;
+    border:1px solid #4A5C93;
+    color:var(--board-ink);
+    width:30px;
+    height:30px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:14px;
+    flex:none;
+    transition:border-color .15s, color .15s;
+  }
+  .week-nav-btn:hover:not(:disabled){ border-color:var(--highlight); color:var(--highlight); }
+  .week-nav-btn:disabled{ opacity:0.3; cursor:not-allowed; }
+
   .week-chip{
-    border:1px solid #3A4C49;
+    border:1px solid #4A5C93;
     padding:6px 10px;
     letter-spacing:0.5px;
   }
-  .week-chip.today{ border-color:var(--amber); color:var(--amber); }
+  .week-chip.today{ background:var(--highlight); border-color:var(--highlight); color:var(--highlight-ink); }
+  .week-chip.outside{ opacity:0.35; }
 
-  .how-link{
-    display:inline-flex;
-    align-items:center;
-    gap:5px;
+  .how-text{
     margin-top:14px;
-    font-family:'IBM Plex Mono', monospace;
+    font-family:'Inter', sans-serif;
     font-size:12px;
-    letter-spacing:0.4px;
-    color:var(--amber);
-    text-decoration:none;
-    border:1px solid #3A4C49;
-    background:transparent;
-    padding:6px 10px;
-    border-radius:20px;
-    width:fit-content;
-    cursor:pointer;
-    transition:border-color .15s, color .15s;
+    letter-spacing:0.2px;
+    color:#B7C3E8;
   }
-  .how-link:hover{ border-color:var(--amber); color:#E0B478; }
 
   .panel{
     background:var(--panel);
@@ -113,7 +131,7 @@
   }
 
   h2.section-title{
-    font-family:'Space Grotesk', sans-serif;
+    font-family:'Barlow', sans-serif;
     font-size:15px;
     font-weight:700;
     margin:0 0 12px;
@@ -127,9 +145,11 @@
   .room-list{ display:flex; gap:10px; flex-wrap:wrap; }
 
   .room-btn{
-    font-family:'Space Grotesk', sans-serif;
-    font-weight:500;
+    font-family:'Barlow', sans-serif;
+    font-weight:600;
     font-size:14.5px;
+    text-transform:uppercase;
+    letter-spacing:0.3px;
     border:1.5px solid var(--line);
     background:var(--panel);
     color:var(--ink);
@@ -142,14 +162,15 @@
     transition:border-color .15s, background .15s;
   }
   .room-btn .tag{
-    font-family:'IBM Plex Mono', monospace;
+    font-family:'Barlow', sans-serif;
+    font-weight:600;
     font-size:10.5px;
     color:var(--ink-soft);
     text-transform:uppercase;
   }
   .room-btn:hover{ border-color:var(--accent); }
   .room-btn.active{ background:var(--accent); border-color:var(--accent); color:#fff; }
-  .room-btn.active .tag{ color:#DCEAF2; }
+  .room-btn.active .tag{ color:#E4EDFB; }
 
   .grid-head{
     display:flex;
@@ -161,16 +182,18 @@
   }
 
   .grid-head .room-title{
-    font-family:'Space Grotesk', sans-serif;
-    font-size:20px;
-    font-weight:700;
+    font-family:'Barlow', sans-serif;
+    font-size:21px;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:0.3px;
   }
 
   .grid-head .room-meta{
-    font-family:'IBM Plex Mono', monospace;
+    font-family:'Inter', sans-serif;
     font-size:11.5px;
     color:var(--ink-soft);
-    letter-spacing:0.4px;
+    letter-spacing:0.2px;
   }
 
   .legend{
@@ -195,21 +218,24 @@
   .board .day-head{
     background:var(--board);
     color:var(--board-ink);
-    font-family:'IBM Plex Mono', monospace;
+    font-family:'Barlow', sans-serif;
+    font-weight:600;
     font-size:11px;
     text-align:center;
     padding:9px 4px;
     letter-spacing:0.6px;
     text-transform:uppercase;
   }
-  .board .day-head .num{ font-size:15px; font-weight:600; display:block; margin-top:2px; }
+  .board .day-head .num{ font-size:15px; font-weight:800; display:block; margin-top:2px; }
   .board .day-head.corner{ background:var(--board); }
+  .board .day-head.outside{ opacity:0.4; }
 
   .time-label{
-    font-family:'IBM Plex Mono', monospace;
+    font-family:'Barlow', sans-serif;
+    font-weight:600;
     font-size:11.5px;
     color:var(--ink-soft);
-    background:#F5F6F2;
+    background:#F5F7FB;
     padding:7px 6px;
     text-align:right;
     border-top:1px solid var(--line);
@@ -245,16 +271,16 @@
   }
   .slot-btn.occupied{
     border:1px solid var(--occupied);
-    background:var(--occupied-bg);
-    color:var(--occupied);
+    background:var(--occupied);
+    color:#fff;
   }
   .slot-btn.past{
     border:1px solid var(--line);
-    background:#F2F2EE;
-    color:#B4B4AC;
+    background:#F2F3F7;
+    color:#AEB6CC;
     cursor:not-allowed;
   }
-  .slot-btn:hover:not(.past){ filter:brightness(0.96); }
+  .slot-btn:hover:not(.past){ filter:brightness(0.97); }
 
   .chair-cell{
     flex:1;
@@ -273,11 +299,11 @@
     border-radius:5px;
     padding:2px;
     cursor:pointer;
-    font-family:'IBM Plex Mono', monospace;
+    font-family:'Barlow', sans-serif;
   }
-  .whole-btn.occupied{ border:1px solid var(--occupied); background:var(--occupied-bg); color:var(--occupied); }
-  .whole-btn.disabled{ border:1px dashed var(--line); background:#F2F2EE; color:#B4B4AC; cursor:not-allowed; }
-  .whole-btn.past{ border:1px solid var(--line); background:#F2F2EE; color:#B4B4AC; cursor:not-allowed; }
+  .whole-btn.occupied{ border:1px solid var(--occupied); background:var(--occupied); color:#fff; }
+  .whole-btn.disabled{ border:1px dashed var(--line); background:#F2F3F7; color:#AEB6CC; cursor:not-allowed; }
+  .whole-btn.past{ border:1px solid var(--line); background:#F2F3F7; color:#AEB6CC; cursor:not-allowed; }
 
   .chairs-row{ display:flex; gap:2px; }
   .chair-btn{
@@ -290,11 +316,11 @@
     border-radius:4px;
     padding:2px 0;
     cursor:pointer;
-    font-family:'IBM Plex Mono', monospace;
+    font-family:'Barlow', sans-serif;
   }
-  .chair-btn.occupied{ border:1px solid var(--occupied); background:var(--occupied-bg); color:var(--occupied); }
-  .chair-btn.blocked{ border:1px dashed var(--line); background:#F2F2EE; color:#B4B4AC; cursor:not-allowed; }
-  .chair-btn.past{ border:1px solid var(--line); background:#F2F2EE; color:#B4B4AC; cursor:not-allowed; }
+  .chair-btn.occupied{ border:1px solid var(--occupied); background:var(--occupied); color:#fff; }
+  .chair-btn.blocked{ border:1px dashed var(--line); background:#F2F3F7; color:#AEB6CC; cursor:not-allowed; }
+  .chair-btn.past{ border:1px solid var(--line); background:#F2F3F7; color:#AEB6CC; cursor:not-allowed; }
 
   .rules{
     font-size:12.5px;
@@ -304,9 +330,9 @@
   .rules b{ color:var(--ink); }
 
   .setup-banner{
-    background:var(--occupied-bg);
-    border:1px solid var(--occupied);
-    color:var(--occupied);
+    background:var(--error-bg);
+    border:1px solid var(--error);
+    color:var(--error);
     border-radius:10px;
     padding:14px 16px;
     font-size:13px;
@@ -319,13 +345,13 @@
     background:rgba(0,0,0,0.06);
     padding:1px 5px;
     border-radius:4px;
-    font-family:'IBM Plex Mono', monospace;
+    font-family:'Inter', monospace;
     font-size:11.5px;
   }
 
   .modal-overlay{
     position:fixed; inset:0;
-    background:rgba(28,43,42,0.55);
+    background:rgba(34,48,92,0.55);
     display:none;
     align-items:center;
     justify-content:center;
@@ -342,15 +368,18 @@
     padding:22px;
   }
   .modal h3{
-    font-family:'Space Grotesk', sans-serif;
+    font-family:'Barlow', sans-serif;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:0.3px;
     margin:0 0 4px;
-    font-size:18px;
+    font-size:19px;
   }
   .modal p.sub{
     margin:0 0 16px;
     font-size:13px;
     color:var(--ink-soft);
-    font-family:'IBM Plex Mono', monospace;
+    font-family:'Inter', sans-serif;
   }
   .modal label{
     display:block;
@@ -374,19 +403,21 @@
     flex:1;
     border-radius:8px;
     padding:10px 12px;
-    font-size:14px;
-    font-weight:600;
+    font-size:13.5px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.3px;
     cursor:pointer;
     border:none;
-    font-family:'Inter', sans-serif;
+    font-family:'Barlow', sans-serif;
   }
   .btn-primary{ background:var(--accent); color:#fff; }
   .btn-primary:hover{ background:var(--accent-dark); }
-  .btn-ghost{ background:#F1EFE8; color:var(--ink); }
-  .btn-danger{ background:var(--occupied); color:#fff; }
-  .modal .error{ color:var(--occupied); font-size:12.5px; margin-top:8px; display:none; }
+  .btn-ghost{ background:#EDF0F7; color:var(--ink); }
+  .btn-danger{ background:var(--error); color:#fff; }
+  .modal .error{ color:var(--error); font-size:12.5px; margin-top:8px; display:none; }
   .modal .booking-info{
-    background:#F5F6F2;
+    background:#F5F7FB;
     border-radius:8px;
     padding:10px 12px;
     font-size:13px;
@@ -412,8 +443,12 @@
   <div class="wrap">
     <div class="brand"><span class="dot"></span>Salas de reunião</div>
     <div class="brand-sub" id="week-label">semana atual</div>
-    <div class="week-strip" id="week-strip"></div>
-    <button type="button" id="how-link" class="how-link">Como reservar ↓</button>
+    <div class="week-nav-row">
+      <button type="button" id="week-prev" class="week-nav-btn" aria-label="Semana anterior">←</button>
+      <div class="week-strip" id="week-strip"></div>
+      <button type="button" id="week-next" class="week-nav-btn" aria-label="Próxima semana">→</button>
+    </div>
+    <div class="how-text">Instruções de como reservar no rodapé da página.</div>
   </div>
 </header>
 
@@ -427,11 +462,11 @@
     <h2 class="section-title">Escolha a sala</h2>
     <div class="room-groups">
       <div>
-        <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-soft);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:8px;">Salas grandes</div>
+        <div style="font-family:'Barlow',sans-serif;font-weight:600;font-size:11px;color:var(--ink-soft);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:8px;">Salas grandes</div>
         <div class="room-list" id="rooms-grande"></div>
       </div>
       <div>
-        <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-soft);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:8px;">Salas pequenas · 3 cadeiras cada</div>
+        <div style="font-family:'Barlow',sans-serif;font-weight:600;font-size:11px;color:var(--ink-soft);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:8px;">Salas pequenas · 3 cadeiras cada</div>
         <div class="room-list" id="rooms-pequena"></div>
       </div>
     </div>
@@ -452,9 +487,10 @@
     <h2 class="section-title">Como funciona</h2>
     <p class="rules">
       Reservas começam em blocos de <b>30 minutos</b>, mas você escolhe a duração (30 min, 1h, 1h30 etc.) conforme os horários
-      livres em seguida. Só é possível reservar dias desta semana. Qualquer pessoa com este link pode reservar.
+      livres em seguida. É possível reservar qualquer dia útil do mês atual, navegando pelas semanas com as setas no topo. Qualquer pessoa com este link pode reservar.
       Para <b>cancelar</b>, informe o PIN de 4 dígitos definido no momento da reserva. Nas salas pequenas, você pode reservar
       a sala inteira ou apenas uma das três cadeiras — se a sala inteira estiver reservada, as cadeiras ficam bloqueadas, e vice-versa.
+      Você também pode informar e-mails de participantes para que recebam um convite automático.
     </p>
   </div>
 
@@ -468,6 +504,8 @@
     <select id="book-duration"></select>
     <label for="book-name">Seu nome</label>
     <input type="text" id="book-name" maxlength="60" placeholder="Nome e sobrenome" autocomplete="off">
+    <label for="book-emails">E-mails dos participantes (opcional)</label>
+    <input type="text" id="book-emails" placeholder="ana@dobro.com, joao@dobro.com" autocomplete="off">
     <label for="book-pin">PIN de 4 dígitos (para cancelar depois)</label>
     <input type="text" id="book-pin" maxlength="4" inputmode="numeric" placeholder="0000" autocomplete="off">
     <div class="error" id="book-error">Preencha nome e um PIN de 4 números.</div>
@@ -500,6 +538,15 @@
 
   var supabaseReady = SUPABASE_URL.indexOf('http') === 0 && SUPABASE_ANON_KEY.length > 10;
   var sb = supabaseReady ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+  var EMAILJS_PUBLIC_KEY = 'SEU_EMAILJS_PUBLIC_KEY_AQUI';
+  var EMAILJS_SERVICE_ID = 'SEU_EMAILJS_SERVICE_ID_AQUI';
+  var EMAILJS_TEMPLATE_ID = 'SEU_EMAILJS_TEMPLATE_ID_AQUI';
+
+  var emailjsReady = EMAILJS_PUBLIC_KEY.indexOf('SEU_') !== 0 &&
+    EMAILJS_SERVICE_ID.indexOf('SEU_') !== 0 &&
+    EMAILJS_TEMPLATE_ID.indexOf('SEU_') !== 0;
+  if (emailjsReady){ emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY }); }
 
   var ROOMS = [
     { id:'musculacao', name:'Musculação', type:'grande' },
@@ -536,12 +583,45 @@
   }
 
   var today = new Date();
+  var currentMonth = today.getMonth();
+  var currentYear = today.getFullYear();
+  var monthStart = new Date(currentYear, currentMonth, 1);
+  var monthEnd = new Date(currentYear, currentMonth + 1, 0);
+
   var monday = getMonday(today);
+
+  var weekMondays = [];
+  var iter = getMonday(monthStart);
+  while (iter <= monthEnd){
+    weekMondays.push(new Date(iter));
+    iter = new Date(iter);
+    iter.setDate(iter.getDate() + 7);
+  }
+
+  var weekIndex = 0;
+  for (var wi = 0; wi < weekMondays.length; wi++){
+    if (toISODate(weekMondays[wi]) === toISODate(monday)) { weekIndex = wi; break; }
+  }
+
   var weekDays = [];
-  for (var i = 0; i < 5; i++){
-    var d = new Date(monday);
-    d.setDate(monday.getDate() + i);
-    weekDays.push(d);
+  function computeWeekDays(mondayDate){
+    var days = [];
+    for (var i = 0; i < 5; i++){
+      var d = new Date(mondayDate);
+      d.setDate(mondayDate.getDate() + i);
+      days.push(d);
+    }
+    return days;
+  }
+  weekDays = computeWeekDays(weekMondays[weekIndex]);
+
+  var MONTH_NAMES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+
+  function setWeek(idx){
+    if (idx < 0 || idx >= weekMondays.length) return;
+    weekIndex = idx;
+    weekDays = computeWeekDays(weekMondays[weekIndex]);
+    renderAll();
   }
 
   var timeSlots = [];
@@ -575,6 +655,7 @@
       duration: row.duration || 30,
       name: row.name,
       pin: row.pin,
+      emails: row.emails || '',
       createdAt: row.created_at
     };
   }
@@ -603,6 +684,7 @@
         duration: booking.duration || 30,
         name: booking.name,
         pin: booking.pin,
+        emails: booking.emails || '',
         created_at: booking.createdAt
       });
       if (res.error) throw res.error;
@@ -678,13 +760,17 @@
     var todayISO = toISODate(new Date());
     weekDays.forEach(function(d){
       var chip = document.createElement('div');
-      chip.className = 'week-chip' + (toISODate(d) === todayISO ? ' today' : '');
+      var outsideMonth = d.getMonth() !== currentMonth;
+      chip.className = 'week-chip' + (toISODate(d) === todayISO ? ' today' : '') + (outsideMonth ? ' outside' : '');
       chip.textContent = DAY_NAMES[d.getDay()] + ' ' + pad(d.getDate()) + '/' + pad(d.getMonth()+1);
       strip.appendChild(chip);
     });
     document.getElementById('week-label').textContent =
-      'semana de ' + pad(weekDays[0].getDate()) + '/' + pad(weekDays[0].getMonth()+1) +
+      MONTH_NAMES[currentMonth] + ' de ' + currentYear + ' · semana de ' +
+      pad(weekDays[0].getDate()) + '/' + pad(weekDays[0].getMonth()+1) +
       ' a ' + pad(weekDays[4].getDate()) + '/' + pad(weekDays[4].getMonth()+1);
+    document.getElementById('week-prev').disabled = weekIndex <= 0;
+    document.getElementById('week-next').disabled = weekIndex >= weekMondays.length - 1;
   }
 
   function renderRoomButtons(){
@@ -736,7 +822,8 @@
     board.appendChild(makeCorner());
     weekDays.forEach(function(d){
       var head = document.createElement('div');
-      head.className = 'day-head';
+      var outsideMonth = d.getMonth() !== currentMonth;
+      head.className = 'day-head' + (outsideMonth ? ' outside' : '');
       head.innerHTML = DAY_NAMES[d.getDay()] + '<span class="num">' + pad(d.getDate()) + '/' + pad(d.getMonth()+1) + '</span>';
       board.appendChild(head);
     });
@@ -751,7 +838,7 @@
         var dateISO = toISODate(d);
         var cellWrap = document.createElement('div');
         cellWrap.className = 'cell';
-        var past = isPast(d, time);
+        var past = isPast(d, time) || d.getMonth() !== currentMonth;
 
         if (room.type === 'grande'){
           var booking = wholeBooking(room.id, dateISO, time);
@@ -861,6 +948,27 @@
     return h + 'h' + (m ? pad(m) : '');
   }
 
+  function sendBookingEmail(room, booking, emailList){
+    if (!emailjsReady){
+      console.warn('EmailJS não configurado — convites não foram enviados.');
+      return;
+    }
+    var chairLabel = booking.chair === 0 ? (room.type === 'grande' ? '' : 'sala inteira') : 'cadeira ' + booking.chair;
+    var params = {
+      to_emails: emailList.join(','),
+      organizer_name: booking.name,
+      room_name: room.name,
+      chair_label: chairLabel,
+      date: booking.date.split('-').reverse().join('/'),
+      time: booking.time,
+      duration: formatDuration(booking.duration || 30)
+    };
+    emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, params).then(
+      function(){ },
+      function(err){ console.error('Falha ao enviar convites por e-mail:', err); }
+    );
+  }
+
   var pendingBook = null;
   function openBook(room, dateISO, time, chair){
     pendingBook = { roomId: room.id, roomName: room.name, date: dateISO, time: time, chair: chair };
@@ -877,6 +985,7 @@
       durSelect.appendChild(opt);
     });
     document.getElementById('book-name').value = '';
+    document.getElementById('book-emails').value = '';
     document.getElementById('book-pin').value = '';
     document.getElementById('book-error').style.display = 'none';
     document.getElementById('book-overlay').classList.add('show');
@@ -897,11 +1006,23 @@
     var name = document.getElementById('book-name').value.trim();
     var pin = document.getElementById('book-pin').value.trim();
     var duration = parseInt(document.getElementById('book-duration').value, 10) || 30;
+    var emailsRaw = document.getElementById('book-emails').value.trim();
     var err = document.getElementById('book-error');
     if (!name || !/^\d{4}$/.test(pin)){
       err.textContent = 'Preencha nome e um PIN de exatamente 4 números.';
       err.style.display = 'block';
       return;
+    }
+    var emailList = [];
+    if (emailsRaw){
+      emailList = emailsRaw.split(',').map(function(e){ return e.trim(); }).filter(Boolean);
+      var emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      var invalid = emailList.filter(function(e){ return !emailPattern.test(e); });
+      if (invalid.length){
+        err.textContent = 'E-mail inválido: ' + invalid[0] + '. Separe vários e-mails por vírgula.';
+        err.style.display = 'block';
+        return;
+      }
     }
     var fresh = pendingBook;
     if (!fresh) return;
@@ -921,6 +1042,7 @@
       duration: duration,
       name: name,
       pin: pin,
+      emails: emailList.join(','),
       createdAt: Date.now()
     };
     var ok = await insertBooking(newBooking);
@@ -928,6 +1050,9 @@
       state.bookings.push(newBooking);
       closeBook();
       renderBoard();
+      if (emailList.length){
+        sendBookingEmail(room, newBooking, emailList);
+      }
     }
   };
 
@@ -978,16 +1103,14 @@
   }
 
   function checkWeekRollover(){
-    var currentMonday = toISODate(getMonday(new Date()));
-    var loadedMonday = toISODate(monday);
-    if (currentMonday !== loadedMonday){
+    var now = new Date();
+    if (now.getMonth() !== currentMonth || now.getFullYear() !== currentYear){
       window.location.reload();
     }
   }
 
-  document.getElementById('how-link').addEventListener('click', function(){
-    document.getElementById('como-funciona').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
+  document.getElementById('week-prev').addEventListener('click', function(){ setWeek(weekIndex - 1); });
+  document.getElementById('week-next').addEventListener('click', function(){ setWeek(weekIndex + 1); });
 
   async function init(){
     if (!supabaseReady){
