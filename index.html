@@ -95,9 +95,11 @@
     color:var(--amber);
     text-decoration:none;
     border:1px solid #3A4C49;
+    background:transparent;
     padding:6px 10px;
     border-radius:20px;
     width:fit-content;
+    cursor:pointer;
     transition:border-color .15s, color .15s;
   }
   .how-link:hover{ border-color:var(--amber); color:#E0B478; }
@@ -411,7 +413,7 @@
     <div class="brand"><span class="dot"></span>Salas de reunião</div>
     <div class="brand-sub" id="week-label">semana atual</div>
     <div class="week-strip" id="week-strip"></div>
-    <a href="#como-funciona" class="how-link">Como reservar ↓</a>
+    <button type="button" id="how-link" class="how-link">Como reservar ↓</button>
   </div>
 </header>
 
@@ -982,6 +984,10 @@
       window.location.reload();
     }
   }
+
+  document.getElementById('how-link').addEventListener('click', function(){
+    document.getElementById('como-funciona').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 
   async function init(){
     if (!supabaseReady){
