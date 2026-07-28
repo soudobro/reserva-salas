@@ -27,6 +27,8 @@
 
   *{ box-sizing:border-box; }
 
+  html{ scroll-behavior:smooth; }
+
   body{
     margin:0;
     background:var(--bg);
@@ -81,6 +83,24 @@
     letter-spacing:0.5px;
   }
   .week-chip.today{ border-color:var(--amber); color:var(--amber); }
+
+  .how-link{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    margin-top:14px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.4px;
+    color:var(--amber);
+    text-decoration:none;
+    border:1px solid #3A4C49;
+    padding:6px 10px;
+    border-radius:20px;
+    width:fit-content;
+    transition:border-color .15s, color .15s;
+  }
+  .how-link:hover{ border-color:var(--amber); color:#E0B478; }
 
   .panel{
     background:var(--panel);
@@ -391,6 +411,7 @@
     <div class="brand"><span class="dot"></span>Salas de reunião</div>
     <div class="brand-sub" id="week-label">semana atual</div>
     <div class="week-strip" id="week-strip"></div>
+    <a href="#como-funciona" class="how-link">Como reservar ↓</a>
   </div>
 </header>
 
@@ -425,7 +446,7 @@
     <div id="board-container"></div>
   </div>
 
-  <div class="panel">
+  <div class="panel" id="como-funciona">
     <h2 class="section-title">Como funciona</h2>
     <p class="rules">
       Reservas começam em blocos de <b>30 minutos</b>, mas você escolhe a duração (30 min, 1h, 1h30 etc.) conforme os horários
@@ -954,6 +975,14 @@
     renderBoard();
   }
 
+  function checkWeekRollover(){
+    var currentMonday = toISODate(getMonday(new Date()));
+    var loadedMonday = toISODate(monday);
+    if (currentMonday !== loadedMonday){
+      window.location.reload();
+    }
+  }
+
   async function init(){
     if (!supabaseReady){
       document.getElementById('setup-banner').classList.add('show');
@@ -961,6 +990,7 @@
     await loadBookings();
     renderAll();
     subscribeRealtime();
+    setInterval(checkWeekRollover, 5 * 60 * 1000);
   }
 
   init();
