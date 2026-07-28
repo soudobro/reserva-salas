@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reserva de salas</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --bg:#EEF1EC;
+    --panel:#FFFFFF;
+    --ink:#1C2B2A;
+    --ink-soft:#5B6B67;
+    --line:#D9DFD8;
+    --accent:#3D6E8C;
+    --accent-dark:#294A5F;
+    --available:#2F6F63;
+    --available-bg:#E3EFE9;
+    --occupied:#9B4A42;
+    --occupied-bg:#F3E3E0;
+    --board:#1C2B2A;
+    --board-ink:#EEF1EC;
+    --amber:#C98A2E;
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter', -apple-system, sans-serif;
+    padding:0 0 4rem;
+  }
+
+  .wrap{ max-width:980px; margin:0 auto; padding:0 20px; }
+
+  header.top{
+    background:var(--board);
+    color:var(--board-ink);
+    padding:28px 0 24px;
+    margin-bottom:28px;
+  }
+
+  header.top .wrap{ display:flex; flex-direction:column; gap:6px; }
+
+  .brand{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:26px;
+    letter-spacing:0.3px;
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+  }
+
+  .brand .dot{ width:9px; height:9px; border-radius:50%; background:var(--amber); display:inline-block; }
+
+  .brand-sub{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:#9FB0AC;
+  }
+
+  .week-strip{
+    margin-top:14px;
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+  }
+
+  .week-chip{
+    border:1px solid #3A4C49;
+    padding:6px 10px;
+    letter-spacing:0.5px;
+  }
+  .week-chip.today{ border-color:var(--amber); color:var(--amber); }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:20px;
+    margin-bottom:20px;
+  }
+
+  h2.section-title{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:15px;
+    font-weight:700;
+    margin:0 0 12px;
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+    color:var(--ink-soft);
+  }
+
+  .room-groups{ display:flex; flex-direction:column; gap:16px; }
+
+  .room-list{ display:flex; gap:10px; flex-wrap:wrap; }
+
+  .room-btn{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:500;
+    font-size:14.5px;
+    border:1.5px solid var(--line);
+    background:var(--panel);
+    color:var(--ink);
+    padding:10px 16px;
+    border-radius:10px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    transition:border-color .15s, background .15s;
+  }
+  .room-btn .tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+  }
+  .room-btn:hover{ border-color:var(--accent); }
+  .room-btn.active{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .room-btn.active .tag{ color:#DCEAF2; }
+
+  .grid-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    margin-bottom:14px;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+
+  .grid-head .room-title{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:20px;
+    font-weight:700;
+  }
+
+  .grid-head .room-meta{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    letter-spacing:0.4px;
+  }
+
+  .legend{
+    display:flex;
+    gap:16px;
+    font-size:12px;
+    color:var(--ink-soft);
+    flex-wrap:wrap;
+    margin-bottom:16px;
+  }
+  .legend span{ display:flex; align-items:center; gap:6px; }
+  .legend i{ width:10px; height:10px; border-radius:3px; display:inline-block; }
+
+  .board{
+    display:grid;
+    grid-template-columns:78px repeat(5, minmax(0,1fr));
+    border:1px solid var(--line);
+    border-radius:10px;
+    overflow:hidden;
+  }
+
+  .board .day-head{
+    background:var(--board);
+    color:var(--board-ink);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    text-align:center;
+    padding:9px 4px;
+    letter-spacing:0.6px;
+    text-transform:uppercase;
+  }
+  .board .day-head .num{ font-size:15px; font-weight:600; display:block; margin-top:2px; }
+  .board .day-head.corner{ background:var(--board); }
+
+  .time-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    background:#F5F6F2;
+    padding:7px 6px;
+    text-align:right;
+    border-top:1px solid var(--line);
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+  }
+
+  .cell{
+    border-top:1px solid var(--line);
+    border-left:1px solid var(--line);
+    padding:3px;
+    min-height:34px;
+    display:flex;
+    align-items:stretch;
+  }
+
+  .slot-btn{
+    flex:1;
+    border:1px dashed var(--available);
+    background:var(--available-bg);
+    color:var(--available);
+    font-size:11px;
+    font-weight:500;
+    border-radius:6px;
+    cursor:pointer;
+    padding:4px 2px;
+    line-height:1.25;
+    font-family:'Inter', sans-serif;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .slot-btn.occupied{
+    border:1px solid var(--occupied);
+    background:var(--occupied-bg);
+    color:var(--occupied);
+  }
+  .slot-btn.past{
+    border:1px solid var(--line);
+    background:#F2F2EE;
+    color:#B4B4AC;
+    cursor:not-allowed;
+  }
+  .slot-btn:hover:not(.past){ filter:brightness(0.96); }
+
+  .chair-cell{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+  }
+  .whole-btn{
+    font-size:9.5px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:0.3px;
+    border:1px dashed var(--available);
+    background:var(--available-bg);
+    color:var(--available);
+    border-radius:5px;
+    padding:2px;
+    cursor:pointer;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .whole-btn.occupied{ border:1px solid var(--occupied); background:var(--occupied-bg); color:var(--occupied); }
+  .whole-btn.disabled{ border:1px dashed var(--line); background:#F2F2EE; color:#B4B4AC; cursor:not-allowed; }
+  .whole-btn.past{ border:1px solid var(--line); background:#F2F2EE; color:#B4B4AC; cursor:not-allowed; }
+
+  .chairs-row{ display:flex; gap:2px; }
+  .chair-btn{
+    flex:1;
+    font-size:10px;
+    font-weight:600;
+    border:1px dashed var(--available);
+    background:var(--available-bg);
+    color:var(--available);
+    border-radius:4px;
+    padding:2px 0;
+    cursor:pointer;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .chair-btn.occupied{ border:1px solid var(--occupied); background:var(--occupied-bg); color:var(--occupied); }
+  .chair-btn.blocked{ border:1px dashed var(--line); background:#F2F2EE; color:#B4B4AC; cursor:not-allowed; }
+  .chair-btn.past{ border:1px solid var(--line); background:#F2F2EE; color:#B4B4AC; cursor:not-allowed; }
+
+  .rules{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    line-height:1.6;
+  }
+  .rules b{ color:var(--ink); }
+
+  .setup-banner{
+    background:var(--occupied-bg);
+    border:1px solid var(--occupied);
+    color:var(--occupied);
+    border-radius:10px;
+    padding:14px 16px;
+    font-size:13px;
+    margin-bottom:20px;
+    line-height:1.6;
+    display:none;
+  }
+  .setup-banner.show{ display:block; }
+  .setup-banner code{
+    background:rgba(0,0,0,0.06);
+    padding:1px 5px;
+    border-radius:4px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+  }
+
+  .modal-overlay{
+    position:fixed; inset:0;
+    background:rgba(28,43,42,0.55);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:50;
+    padding:16px;
+  }
+  .modal-overlay.show{ display:flex; }
+
+  .modal{
+    background:var(--panel);
+    border-radius:14px;
+    width:100%;
+    max-width:360px;
+    padding:22px;
+  }
+  .modal h3{
+    font-family:'Space Grotesk', sans-serif;
+    margin:0 0 4px;
+    font-size:18px;
+  }
+  .modal p.sub{
+    margin:0 0 16px;
+    font-size:13px;
+    color:var(--ink-soft);
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .modal label{
+    display:block;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin:12px 0 6px;
+  }
+  .modal input{
+    width:100%;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:10px 12px;
+    font-size:15px;
+    font-family:'Inter', sans-serif;
+    color:var(--ink);
+  }
+  .modal input:focus{ outline:2px solid var(--accent); border-color:var(--accent); }
+  .modal .actions{ display:flex; gap:10px; margin-top:20px; }
+  .modal button{
+    flex:1;
+    border-radius:8px;
+    padding:10px 12px;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    border:none;
+    font-family:'Inter', sans-serif;
+  }
+  .btn-primary{ background:var(--accent); color:#fff; }
+  .btn-primary:hover{ background:var(--accent-dark); }
+  .btn-ghost{ background:#F1EFE8; color:var(--ink); }
+  .btn-danger{ background:var(--occupied); color:#fff; }
+  .modal .error{ color:var(--occupied); font-size:12.5px; margin-top:8px; display:none; }
+  .modal .booking-info{
+    background:#F5F6F2;
+    border-radius:8px;
+    padding:10px 12px;
+    font-size:13px;
+    margin-bottom:4px;
+  }
+
+  @media (max-width:640px){
+    .board{ grid-template-columns:52px repeat(5, minmax(0,1fr)); }
+    .time-label{ font-size:9.5px; padding:6px 2px; }
+    .day-head{ font-size:9px; }
+    .day-head .num{ font-size:12px; }
+    .slot-btn{ font-size:9.5px; }
+    .whole-btn{ font-size:8px; }
+    .chair-btn{ font-size:8.5px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="dot"></span>Salas de reunião</div>
+    <div class="brand-sub" id="week-label">semana atual</div>
+    <div class="week-strip" id="week-strip"></div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="setup-banner" id="setup-banner">
+    Configure o Supabase preenchendo <code>SUPABASE_URL</code> e <code>SUPABASE_ANON_KEY</code> no início do script para habilitar a sincronização entre todos os usuários.
+  </div>
+
+  <div class="panel">
+    <h2 class="section-title">Escolha a sala</h2>
+    <div class="room-groups">
+      <div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-soft);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:8px;">Salas grandes</div>
+        <div class="room-list" id="rooms-grande"></div>
+      </div>
+      <div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-soft);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:8px;">Salas pequenas · 3 cadeiras cada</div>
+        <div class="room-list" id="rooms-pequena"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="grid-head">
+      <div>
+        <div class="room-title" id="active-room-name">—</div>
+        <div class="room-meta" id="active-room-meta">—</div>
+      </div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div id="board-container"></div>
+  </div>
+
+  <div class="panel">
+    <h2 class="section-title">Como funciona</h2>
+    <p class="rules">
+      Reservas em blocos de <b>30 minutos</b>, apenas para os dias desta semana. Qualquer pessoa com este link pode reservar.
+      Para <b>cancelar</b>, informe o PIN de 4 dígitos definido no momento da reserva. Nas salas pequenas, você pode reservar
+      a sala inteira ou apenas uma das três cadeiras — se a sala inteira estiver reservada, as cadeiras ficam bloqueadas, e vice-versa.
+    </p>
+  </div>
+
+</div>
+
+<div class="modal-overlay" id="book-overlay">
+  <div class="modal">
+    <h3>Reservar</h3>
+    <p class="sub" id="book-sub">—</p>
+    <label for="book-name">Seu nome</label>
+    <input type="text" id="book-name" maxlength="60" placeholder="Nome e sobrenome" autocomplete="off">
+    <label for="book-pin">PIN de 4 dígitos (para cancelar depois)</label>
+    <input type="text" id="book-pin" maxlength="4" inputmode="numeric" placeholder="0000" autocomplete="off">
+    <div class="error" id="book-error">Preencha nome e um PIN de 4 números.</div>
+    <div class="actions">
+      <button class="btn-ghost" id="book-cancel">Voltar</button>
+      <button class="btn-primary" id="book-confirm">Confirmar reserva</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="cancel-overlay">
+  <div class="modal">
+    <h3>Cancelar reserva</h3>
+    <div class="booking-info" id="cancel-info">—</div>
+    <label for="cancel-pin">Informe o PIN</label>
+    <input type="text" id="cancel-pin" maxlength="4" inputmode="numeric" placeholder="0000" autocomplete="off">
+    <div class="error" id="cancel-error">PIN incorreto.</div>
+    <div class="actions">
+      <button class="btn-ghost" id="cancel-back">Voltar</button>
+      <button class="btn-danger" id="cancel-confirm">Cancelar reserva</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+
+  var SUPABASE_URL = 'https://qcozecaivruarlupuyml.supabase.co/rest/v1/';
+  var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFjb3plY2FpdnJ1YXJsdXB1eW1sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNDAwMzUsImV4cCI6MjEwMDgxNjAzNX0.f0zyXQqCp3xTKoYKPlQFrTEStA4jgcoQlGGRO7_mxuE';
+
+  var supabaseReady = SUPABASE_URL.indexOf('http') === 0 && SUPABASE_ANON_KEY.length > 10;
+  var sb = supabaseReady ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+  var ROOMS = [
+    { id:'everest', name:'Everest', type:'grande' },
+    { id:'k2', name:'K2', type:'grande' },
+    { id:'kilimanjaro', name:'Kilimanjaro', type:'grande' },
+    { id:'fuji', name:'Fuji', type:'grande' },
+    { id:'sprint', name:'Sprint', type:'pequena' },
+    { id:'trilha', name:'Trilha', type:'pequena' },
+    { id:'pedal', name:'Pedal', type:'pequena' }
+  ];
+
+  var DAY_START = 8;
+  var DAY_END = 18;
+  var DAY_NAMES = ['DOM','SEG','TER','QUA','QUI','SEX','SAB'];
+
+  var state = {
+    bookings: [],
+    activeRoomId: ROOMS[0].id
+  };
+
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+
+  function toISODate(d){
+    return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+  }
+
+  function getMonday(d){
+    var date = new Date(d);
+    var day = date.getDay();
+    var diff = day === 0 ? -6 : 1 - day;
+    date.setDate(date.getDate() + diff);
+    date.setHours(0,0,0,0);
+    return date;
+  }
+
+  var today = new Date();
+  var monday = getMonday(today);
+  var weekDays = [];
+  for (var i = 0; i < 5; i++){
+    var d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    weekDays.push(d);
+  }
+
+  var timeSlots = [];
+  for (var h = DAY_START; h < DAY_END; h++){
+    timeSlots.push(pad(h) + ':00');
+    timeSlots.push(pad(h) + ':30');
+  }
+
+  function slotDateTime(dateObj, time){
+    var parts = time.split(':');
+    var dt = new Date(dateObj);
+    dt.setHours(parseInt(parts[0],10), parseInt(parts[1],10), 0, 0);
+    return dt;
+  }
+
+  function isPast(dateObj, time){
+    return slotDateTime(dateObj, time).getTime() < Date.now();
+  }
+
+  function uid(){
+    return 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+  }
+
+  function rowToBooking(row){
+    return {
+      id: row.id,
+      roomId: row.room_id,
+      date: row.date,
+      time: row.time,
+      chair: row.chair,
+      name: row.name,
+      pin: row.pin,
+      createdAt: row.created_at
+    };
+  }
+
+  async function loadBookings(){
+    if (!supabaseReady){ state.bookings = []; return; }
+    try {
+      var res = await sb.from('bookings').select('*');
+      if (res.error) throw res.error;
+      state.bookings = (res.data || []).map(rowToBooking);
+    } catch(e){
+      console.error(e);
+      state.bookings = [];
+    }
+  }
+
+  async function insertBooking(booking){
+    if (!supabaseReady){ toast('Configure o Supabase para salvar reservas (veja o aviso no topo da página).'); return false; }
+    try {
+      var res = await sb.from('bookings').insert({
+        id: booking.id,
+        room_id: booking.roomId,
+        date: booking.date,
+        time: booking.time,
+        chair: booking.chair,
+        name: booking.name,
+        pin: booking.pin,
+        created_at: booking.createdAt
+      });
+      if (res.error) throw res.error;
+      return true;
+    } catch(e){
+      console.error(e);
+      alert('Não foi possível salvar a reserva agora. Tente novamente.');
+      return false;
+    }
+  }
+
+  async function deleteBooking(id){
+    if (!supabaseReady) return false;
+    try {
+      var res = await sb.from('bookings').delete().eq('id', id);
+      if (res.error) throw res.error;
+      return true;
+    } catch(e){
+      console.error(e);
+      alert('Não foi possível cancelar agora. Tente novamente.');
+      return false;
+    }
+  }
+
+  function subscribeRealtime(){
+    if (!supabaseReady) return;
+    sb.channel('bookings-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, async function(){
+        await loadBookings();
+        renderBoard();
+      })
+      .subscribe();
+  }
+
+  function findBookings(roomId, date, time){
+    return state.bookings.filter(function(b){
+      return b.roomId === roomId && b.date === date && b.time === time;
+    });
+  }
+
+  function wholeBooking(roomId, date, time){
+    var list = findBookings(roomId, date, time);
+    for (var i=0;i<list.length;i++){ if (list[i].chair === 0) return list[i]; }
+    return null;
+  }
+
+  function chairBooking(roomId, date, time, chair){
+    var list = findBookings(roomId, date, time);
+    for (var i=0;i<list.length;i++){ if (list[i].chair === chair) return list[i]; }
+    return null;
+  }
+
+  function anyChairBooked(roomId, date, time){
+    var list = findBookings(roomId, date, time);
+    for (var i=0;i<list.length;i++){ if (list[i].chair !== 0) return true; }
+    return false;
+  }
+
+  function firstName(name){
+    return name.split(' ')[0];
+  }
+
+  function renderWeekStrip(){
+    var strip = document.getElementById('week-strip');
+    strip.innerHTML = '';
+    var todayISO = toISODate(new Date());
+    weekDays.forEach(function(d){
+      var chip = document.createElement('div');
+      chip.className = 'week-chip' + (toISODate(d) === todayISO ? ' today' : '');
+      chip.textContent = DAY_NAMES[d.getDay()] + ' ' + pad(d.getDate()) + '/' + pad(d.getMonth()+1);
+      strip.appendChild(chip);
+    });
+    document.getElementById('week-label').textContent =
+      'semana de ' + pad(weekDays[0].getDate()) + '/' + pad(weekDays[0].getMonth()+1) +
+      ' a ' + pad(weekDays[4].getDate()) + '/' + pad(weekDays[4].getMonth()+1);
+  }
+
+  function renderRoomButtons(){
+    var grandeWrap = document.getElementById('rooms-grande');
+    var pequenaWrap = document.getElementById('rooms-pequena');
+    grandeWrap.innerHTML = '';
+    pequenaWrap.innerHTML = '';
+    ROOMS.forEach(function(r){
+      var btn = document.createElement('button');
+      btn.className = 'room-btn' + (r.id === state.activeRoomId ? ' active' : '');
+      btn.innerHTML = r.name + '<span class="tag">' + (r.type === 'grande' ? 'inteira' : '3 cadeiras') + '</span>';
+      btn.onclick = function(roomId){
+        return function(){
+          state.activeRoomId = roomId;
+          renderAll();
+        };
+      }(r.id);
+      (r.type === 'grande' ? grandeWrap : pequenaWrap).appendChild(btn);
+    });
+  }
+
+  function renderLegend(room){
+    var legend = document.getElementById('legend');
+    if (room.type === 'grande'){
+      legend.innerHTML =
+        '<span><i style="background:var(--available-bg);border:1px solid var(--available)"></i>livre</span>' +
+        '<span><i style="background:var(--occupied-bg);border:1px solid var(--occupied)"></i>ocupada</span>' +
+        '<span><i style="background:#F2F2EE;border:1px solid var(--line)"></i>horário passado</span>';
+    } else {
+      legend.innerHTML =
+        '<span><i style="background:var(--available-bg);border:1px solid var(--available)"></i>livre</span>' +
+        '<span><i style="background:var(--occupied-bg);border:1px solid var(--occupied)"></i>ocupado</span>' +
+        '<span>clique em "sala" para reservar inteira, ou C1/C2/C3 para uma cadeira</span>';
+    }
+  }
+
+  function renderBoard(){
+    var room = ROOMS.find(function(r){ return r.id === state.activeRoomId; });
+    document.getElementById('active-room-name').textContent = room.name;
+    document.getElementById('active-room-meta').textContent =
+      room.type === 'grande' ? 'sala grande · reserva integral' : 'sala pequena · sala inteira ou cadeira individual';
+    renderLegend(room);
+
+    var container = document.getElementById('board-container');
+    container.innerHTML = '';
+    var board = document.createElement('div');
+    board.className = 'board';
+
+    board.appendChild(makeCorner());
+    weekDays.forEach(function(d){
+      var head = document.createElement('div');
+      head.className = 'day-head';
+      head.innerHTML = DAY_NAMES[d.getDay()] + '<span class="num">' + pad(d.getDate()) + '/' + pad(d.getMonth()+1) + '</span>';
+      board.appendChild(head);
+    });
+
+    timeSlots.forEach(function(time){
+      var label = document.createElement('div');
+      label.className = 'time-label';
+      label.textContent = time;
+      board.appendChild(label);
+
+      weekDays.forEach(function(d){
+        var dateISO = toISODate(d);
+        var cellWrap = document.createElement('div');
+        cellWrap.className = 'cell';
+        var past = isPast(d, time);
+
+        if (room.type === 'grande'){
+          var booking = wholeBooking(room.id, dateISO, time);
+          var btn = document.createElement('button');
+          btn.className = 'slot-btn' + (booking ? ' occupied' : '') + (past ? ' past' : '');
+          btn.textContent = booking ? firstName(booking.name) : 'livre';
+          if (!past){
+            btn.onclick = function(dISO, t, b){
+              return function(){
+                if (b){ openCancel(room, dISO, t, b); }
+                else { openBook(room, dISO, t, 0); }
+              };
+            }(dateISO, time, booking);
+          }
+          cellWrap.appendChild(btn);
+        } else {
+          var chairCell = document.createElement('div');
+          chairCell.className = 'chair-cell';
+
+          var wb = wholeBooking(room.id, dateISO, time);
+          var chairsUsed = anyChairBooked(room.id, dateISO, time);
+
+          var wholeBtn = document.createElement('button');
+          var wholeCls = 'whole-btn';
+          if (past) wholeCls += ' past';
+          else if (wb) wholeCls += ' occupied';
+          else if (chairsUsed) wholeCls += ' disabled';
+          wholeBtn.className = wholeCls;
+          wholeBtn.textContent = wb ? 'sala · ' + firstName(wb.name) : 'sala inteira';
+          if (!past){
+            wholeBtn.onclick = function(dISO, t, wbk, used){
+              return function(){
+                if (wbk){ openCancel(room, dISO, t, wbk); }
+                else if (used){ toast('Sala não disponível: já há cadeira reservada nesse horário.'); }
+                else { openBook(room, dISO, t, 0); }
+              };
+            }(dateISO, time, wb, chairsUsed);
+          }
+          chairCell.appendChild(wholeBtn);
+
+          var chairsRow = document.createElement('div');
+          chairsRow.className = 'chairs-row';
+          [1,2,3].forEach(function(cNum){
+            var cb = chairBooking(room.id, dateISO, time, cNum);
+            var cBtn = document.createElement('button');
+            var cCls = 'chair-btn';
+            if (past) cCls += ' past';
+            else if (wb) cCls += ' blocked';
+            else if (cb) cCls += ' occupied';
+            cBtn.className = cCls;
+            cBtn.textContent = cb ? 'C' + cNum : 'C' + cNum;
+            if (!past){
+              cBtn.onclick = function(dISO, t, chairNum, existing, wholeBk){
+                return function(){
+                  if (wholeBk){ openCancel(room, dISO, t, wholeBk); }
+                  else if (existing){ openCancel(room, dISO, t, existing); }
+                  else { openBook(room, dISO, t, chairNum); }
+                };
+              }(dateISO, time, cNum, cb, wb);
+            }
+            chairsRow.appendChild(cBtn);
+          });
+          chairCell.appendChild(chairsRow);
+          cellWrap.appendChild(chairCell);
+        }
+
+        board.appendChild(cellWrap);
+      });
+    });
+
+    container.appendChild(board);
+  }
+
+  function makeCorner(){
+    var corner = document.createElement('div');
+    corner.className = 'day-head corner';
+    return corner;
+  }
+
+  function toast(msg){
+    alert(msg);
+  }
+
+  var pendingBook = null;
+  function openBook(room, dateISO, time, chair){
+    pendingBook = { roomId: room.id, roomName: room.name, date: dateISO, time: time, chair: chair };
+    var chairLabel = chair === 0 ? 'sala inteira' : 'cadeira ' + chair;
+    document.getElementById('book-sub').textContent =
+      room.name + ' · ' + chairLabel + ' · ' + dateISO.split('-').reverse().join('/') + ' às ' + time;
+    document.getElementById('book-name').value = '';
+    document.getElementById('book-pin').value = '';
+    document.getElementById('book-error').style.display = 'none';
+    document.getElementById('book-overlay').classList.add('show');
+    document.getElementById('book-name').focus();
+  }
+
+  function closeBook(){
+    document.getElementById('book-overlay').classList.remove('show');
+    pendingBook = null;
+  }
+
+  document.getElementById('book-cancel').onclick = closeBook;
+  document.getElementById('book-overlay').onclick = function(e){
+    if (e.target === this) closeBook();
+  };
+
+  document.getElementById('book-confirm').onclick = async function(){
+    var name = document.getElementById('book-name').value.trim();
+    var pin = document.getElementById('book-pin').value.trim();
+    var err = document.getElementById('book-error');
+    if (!name || !/^\d{4}$/.test(pin)){
+      err.textContent = 'Preencha nome e um PIN de exatamente 4 números.';
+      err.style.display = 'block';
+      return;
+    }
+    var fresh = pendingBook;
+    if (!fresh) return;
+    if (fresh.chair === 0 && anyChairBooked(fresh.roomId, fresh.date, fresh.time)){
+      err.textContent = 'Alguém reservou uma cadeira nesse horário. Atualize e tente outro horário.';
+      err.style.display = 'block';
+      return;
+    }
+    if (fresh.chair === 0 && wholeBooking(fresh.roomId, fresh.date, fresh.time)){
+      err.textContent = 'Esse horário acabou de ser reservado. Escolha outro.';
+      err.style.display = 'block';
+      return;
+    }
+    if (fresh.chair !== 0 && (wholeBooking(fresh.roomId, fresh.date, fresh.time) || chairBooking(fresh.roomId, fresh.date, fresh.time, fresh.chair))){
+      err.textContent = 'Esse horário acabou de ser reservado. Escolha outro.';
+      err.style.display = 'block';
+      return;
+    }
+    var newBooking = {
+      id: uid(),
+      roomId: fresh.roomId,
+      date: fresh.date,
+      time: fresh.time,
+      chair: fresh.chair,
+      name: name,
+      pin: pin,
+      createdAt: Date.now()
+    };
+    var ok = await insertBooking(newBooking);
+    if (ok){
+      state.bookings.push(newBooking);
+      closeBook();
+      renderBoard();
+    }
+  };
+
+  var pendingCancel = null;
+  function openCancel(room, dateISO, time, booking){
+    pendingCancel = booking;
+    var chairLabel = booking.chair === 0 ? (room.type === 'grande' ? 'sala' : 'sala inteira') : 'cadeira ' + booking.chair;
+    document.getElementById('cancel-info').textContent =
+      room.name + ' · ' + chairLabel + ' · ' + dateISO.split('-').reverse().join('/') + ' às ' + time + '\n' +
+      'reservado por ' + booking.name;
+    document.getElementById('cancel-pin').value = '';
+    document.getElementById('cancel-error').style.display = 'none';
+    document.getElementById('cancel-overlay').classList.add('show');
+    document.getElementById('cancel-pin').focus();
+  }
+
+  function closeCancel(){
+    document.getElementById('cancel-overlay').classList.remove('show');
+    pendingCancel = null;
+  }
+
+  document.getElementById('cancel-back').onclick = closeCancel;
+  document.getElementById('cancel-overlay').onclick = function(e){
+    if (e.target === this) closeCancel();
+  };
+
+  document.getElementById('cancel-confirm').onclick = async function(){
+    var pin = document.getElementById('cancel-pin').value.trim();
+    var err = document.getElementById('cancel-error');
+    if (!pendingCancel){ closeCancel(); return; }
+    if (pin !== pendingCancel.pin){
+      err.style.display = 'block';
+      return;
+    }
+    var ok = await deleteBooking(pendingCancel.id);
+    if (ok){
+      state.bookings = state.bookings.filter(function(b){ return b.id !== pendingCancel.id; });
+      closeCancel();
+      renderBoard();
+    }
+  };
+
+  function renderAll(){
+    renderWeekStrip();
+    renderRoomButtons();
+    renderBoard();
+  }
+
+  async function init(){
+    if (!supabaseReady){
+      document.getElementById('setup-banner').classList.add('show');
+    }
+    await loadBookings();
+    renderAll();
+    subscribeRealtime();
+  }
+
+  init();
+
+})();
+</script>
+
+</body>
+</html>
