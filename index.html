@@ -336,7 +336,7 @@
     color:var(--ink-soft);
     margin:12px 0 6px;
   }
-  .modal input{
+  .modal input, .modal select{
     width:100%;
     border:1px solid var(--line);
     border-radius:8px;
@@ -344,8 +344,9 @@
     font-size:15px;
     font-family:'Inter', sans-serif;
     color:var(--ink);
+    background:#fff;
   }
-  .modal input:focus{ outline:2px solid var(--accent); border-color:var(--accent); }
+  .modal input:focus, .modal select:focus{ outline:2px solid var(--accent); border-color:var(--accent); }
   .modal .actions{ display:flex; gap:10px; margin-top:20px; }
   .modal button{
     flex:1;
@@ -368,6 +369,8 @@
     padding:10px 12px;
     font-size:13px;
     margin-bottom:4px;
+    white-space:pre-line;
+    line-height:1.5;
   }
 
   @media (max-width:640px){
@@ -425,7 +428,8 @@
   <div class="panel">
     <h2 class="section-title">Como funciona</h2>
     <p class="rules">
-      Reservas em blocos de <b>30 minutos</b>, apenas para os dias desta semana. Qualquer pessoa com este link pode reservar.
+      Reservas começam em blocos de <b>30 minutos</b>, mas você escolhe a duração (30 min, 1h, 1h30 etc.) conforme os horários
+      livres em seguida. Só é possível reservar dias desta semana. Qualquer pessoa com este link pode reservar.
       Para <b>cancelar</b>, informe o PIN de 4 dígitos definido no momento da reserva. Nas salas pequenas, você pode reservar
       a sala inteira ou apenas uma das três cadeiras — se a sala inteira estiver reservada, as cadeiras ficam bloqueadas, e vice-versa.
     </p>
@@ -437,6 +441,8 @@
   <div class="modal">
     <h3>Reservar</h3>
     <p class="sub" id="book-sub">—</p>
+    <label for="book-duration">Duração</label>
+    <select id="book-duration"></select>
     <label for="book-name">Seu nome</label>
     <input type="text" id="book-name" maxlength="60" placeholder="Nome e sobrenome" autocomplete="off">
     <label for="book-pin">PIN de 4 dígitos (para cancelar depois)</label>
@@ -466,20 +472,20 @@
 <script>
 (function(){
 
-  var SUPABASE_URL = 'https://qcozecaivruarlupuyml.supabase.co/rest/v1/';
-  var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFjb3plY2FpdnJ1YXJsdXB1eW1sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNDAwMzUsImV4cCI6MjEwMDgxNjAzNX0.f0zyXQqCp3xTKoYKPlQFrTEStA4jgcoQlGGRO7_mxuE';
+  var SUPABASE_URL = 'SUA_SUPABASE_URL_AQUI';
+  var SUPABASE_ANON_KEY = 'SUA_SUPABASE_ANON_KEY_AQUI';
 
   var supabaseReady = SUPABASE_URL.indexOf('http') === 0 && SUPABASE_ANON_KEY.length > 10;
   var sb = supabaseReady ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
   var ROOMS = [
-    { id:'everest', name:'Everest', type:'grande' },
-    { id:'k2', name:'K2', type:'grande' },
-    { id:'kilimanjaro', name:'Kilimanjaro', type:'grande' },
-    { id:'fuji', name:'Fuji', type:'grande' },
-    { id:'sprint', name:'Sprint', type:'pequena' },
-    { id:'trilha', name:'Trilha', type:'pequena' },
-    { id:'pedal', name:'Pedal', type:'pequena' }
+    { id:'musculacao', name:'Musculação', type:'grande' },
+    { id:'triatlo', name:'Triatlo', type:'grande' },
+    { id:'ciclismo', name:'Ciclismo', type:'grande' },
+    { id:'dobro', name:'Dobro', type:'grande' },
+    { id:'beach-tennis', name:'Beach Tennis', type:'pequena' },
+    { id:'volei', name:'Vôlei', type:'pequena' },
+    { id:'yoga', name:'Yoga', type:'pequena' }
   ];
 
   var DAY_START = 8;
@@ -543,6 +549,7 @@
       date: row.date,
       time: row.time,
       chair: row.chair,
+      duration: row.duration || 30,
       name: row.name,
       pin: row.pin,
       createdAt: row.created_at
@@ -570,6 +577,7 @@
         date: booking.date,
         time: booking.time,
         chair: booking.chair,
+        duration: booking.duration || 30,
         name: booking.name,
         pin: booking.pin,
         created_at: booking.createdAt
@@ -606,9 +614,16 @@
       .subscribe();
   }
 
+  function bookingCoversSlot(booking, time){
+    var startIdx = timeSlots.indexOf(booking.time);
+    var span = Math.round((booking.duration || 30) / 30);
+    var idx = timeSlots.indexOf(time);
+    return idx >= startIdx && idx < startIdx + span;
+  }
+
   function findBookings(roomId, date, time){
     return state.bookings.filter(function(b){
-      return b.roomId === roomId && b.date === date && b.time === time;
+      return b.roomId === roomId && b.date === date && bookingCoversSlot(b, time);
     });
   }
 
@@ -797,12 +812,47 @@
     alert(msg);
   }
 
+  function availableDurations(room, dateISO, time, chair){
+    var startIdx = timeSlots.indexOf(time);
+    var count = 0;
+    for (var i = startIdx; i < timeSlots.length; i++){
+      var t = timeSlots[i];
+      var conflict;
+      if (chair === 0){
+        conflict = !!wholeBooking(room.id, dateISO, t) || anyChairBooked(room.id, dateISO, t);
+      } else {
+        conflict = !!wholeBooking(room.id, dateISO, t) || !!chairBooking(room.id, dateISO, t, chair);
+      }
+      if (conflict) break;
+      count++;
+    }
+    var durations = [];
+    for (var n = 1; n <= count; n++){ durations.push(n * 30); }
+    return durations;
+  }
+
+  function formatDuration(mins){
+    if (mins < 60) return mins + ' min';
+    var h = Math.floor(mins / 60);
+    var m = mins % 60;
+    return h + 'h' + (m ? pad(m) : '');
+  }
+
   var pendingBook = null;
   function openBook(room, dateISO, time, chair){
     pendingBook = { roomId: room.id, roomName: room.name, date: dateISO, time: time, chair: chair };
     var chairLabel = chair === 0 ? 'sala inteira' : 'cadeira ' + chair;
     document.getElementById('book-sub').textContent =
-      room.name + ' · ' + chairLabel + ' · ' + dateISO.split('-').reverse().join('/') + ' às ' + time;
+      room.name + ' · ' + chairLabel + ' · ' + dateISO.split('-').reverse().join('/') + ' a partir das ' + time;
+    var durations = availableDurations(room, dateISO, time, chair);
+    var durSelect = document.getElementById('book-duration');
+    durSelect.innerHTML = '';
+    durations.forEach(function(mins){
+      var opt = document.createElement('option');
+      opt.value = mins;
+      opt.textContent = formatDuration(mins);
+      durSelect.appendChild(opt);
+    });
     document.getElementById('book-name').value = '';
     document.getElementById('book-pin').value = '';
     document.getElementById('book-error').style.display = 'none';
@@ -823,6 +873,7 @@
   document.getElementById('book-confirm').onclick = async function(){
     var name = document.getElementById('book-name').value.trim();
     var pin = document.getElementById('book-pin').value.trim();
+    var duration = parseInt(document.getElementById('book-duration').value, 10) || 30;
     var err = document.getElementById('book-error');
     if (!name || !/^\d{4}$/.test(pin)){
       err.textContent = 'Preencha nome e um PIN de exatamente 4 números.';
@@ -831,18 +882,10 @@
     }
     var fresh = pendingBook;
     if (!fresh) return;
-    if (fresh.chair === 0 && anyChairBooked(fresh.roomId, fresh.date, fresh.time)){
-      err.textContent = 'Alguém reservou uma cadeira nesse horário. Atualize e tente outro horário.';
-      err.style.display = 'block';
-      return;
-    }
-    if (fresh.chair === 0 && wholeBooking(fresh.roomId, fresh.date, fresh.time)){
-      err.textContent = 'Esse horário acabou de ser reservado. Escolha outro.';
-      err.style.display = 'block';
-      return;
-    }
-    if (fresh.chair !== 0 && (wholeBooking(fresh.roomId, fresh.date, fresh.time) || chairBooking(fresh.roomId, fresh.date, fresh.time, fresh.chair))){
-      err.textContent = 'Esse horário acabou de ser reservado. Escolha outro.';
+    var room = ROOMS.find(function(r){ return r.id === fresh.roomId; });
+    var maxDurations = availableDurations(room, fresh.date, fresh.time, fresh.chair);
+    if (maxDurations.indexOf(duration) === -1){
+      err.textContent = 'Esse horário mudou (alguém reservou). Escolha outro.';
       err.style.display = 'block';
       return;
     }
@@ -852,6 +895,7 @@
       date: fresh.date,
       time: fresh.time,
       chair: fresh.chair,
+      duration: duration,
       name: name,
       pin: pin,
       createdAt: Date.now()
@@ -869,7 +913,8 @@
     pendingCancel = booking;
     var chairLabel = booking.chair === 0 ? (room.type === 'grande' ? 'sala' : 'sala inteira') : 'cadeira ' + booking.chair;
     document.getElementById('cancel-info').textContent =
-      room.name + ' · ' + chairLabel + ' · ' + dateISO.split('-').reverse().join('/') + ' às ' + time + '\n' +
+      room.name + ' · ' + chairLabel + ' · ' + booking.date.split('-').reverse().join('/') + ' às ' + booking.time +
+      ' (' + formatDuration(booking.duration || 30) + ')\n' +
       'reservado por ' + booking.name;
     document.getElementById('cancel-pin').value = '';
     document.getElementById('cancel-error').style.display = 'none';
