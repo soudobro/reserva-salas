@@ -472,8 +472,8 @@
 <script>
 (function(){
 
-  var SUPABASE_URL = 'SUA_SUPABASE_URL_AQUI';
-  var SUPABASE_ANON_KEY = 'SUA_SUPABASE_ANON_KEY_AQUI';
+  var SUPABASE_URL = 'https://qcozecaivruarlupuyml.supabase.co';
+  var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFjb3plY2FpdnJ1YXJsdXB1eW1sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNDAwMzUsImV4cCI6MjEwMDgxNjAzNX0.f0zyXQqCp3xTKoYKPlQFrTEStA4jgcoQlGGRO7_mxuE';
 
   var supabaseReady = SUPABASE_URL.indexOf('http') === 0 && SUPABASE_ANON_KEY.length > 10;
   var sb = supabaseReady ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
