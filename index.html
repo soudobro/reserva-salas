@@ -18,8 +18,8 @@
     --accent-dark:#2A3E7E;
     --available:#5188DF;
     --available-bg:#EAF1FC;
-    --occupied:#2A3E7E;
-    --occupied-bg:#E4E8F3;
+    --occupied:#CC4C4C;
+    --occupied-bg:#F67575;
     --board:#2A3E7E;
     --board-ink:#FFFFFF;
     --highlight:#F6ED75;
@@ -51,13 +51,6 @@
 
   header.top .wrap{ display:flex; flex-direction:column; gap:6px; }
 
-  .brand-row{
-    display:flex;
-    align-items:baseline;
-    flex-wrap:wrap;
-    gap:14px;
-  }
-
   .brand{
     font-family:'Barlow', sans-serif;
     font-weight:800;
@@ -85,65 +78,24 @@
     display:flex;
     align-items:center;
     flex-wrap:wrap;
-    gap:10px;
+    gap:16px;
     margin-top:14px;
   }
-
-  .week-strip{
-    display:flex;
-    gap:8px;
-    flex-wrap:wrap;
-    font-family:'Barlow', sans-serif;
-    font-weight:600;
-    font-size:13.5px;
-    text-transform:uppercase;
-  }
-
-  .week-nav-btn{
-    background:transparent;
-    border:1px solid #4A5C93;
-    color:var(--board-ink);
-    width:32px;
-    height:32px;
-    border-radius:8px;
-    cursor:pointer;
-    font-size:14px;
-    flex:none;
-    transition:border-color .15s, color .15s;
-  }
-  .week-nav-btn.text-btn{
-    width:auto;
-    padding:0 12px;
-    font-family:'Barlow', sans-serif;
-    font-weight:700;
-    font-size:12.5px;
-    text-transform:uppercase;
-    letter-spacing:0.3px;
-  }
-  .week-nav-btn:hover:not(:disabled){ border-color:var(--highlight); color:var(--highlight); }
-  .week-nav-btn:disabled{ opacity:0.3; cursor:not-allowed; }
 
   .date-picker{
     background:transparent;
     border:1px solid #4A5C93;
     color:var(--board-ink);
     border-radius:8px;
-    height:32px;
+    height:34px;
     padding:0 10px;
     font-family:'Barlow', sans-serif;
     font-weight:600;
-    font-size:13px;
+    font-size:13.5px;
     cursor:pointer;
     color-scheme:dark;
   }
   .date-picker:hover{ border-color:var(--highlight); }
-
-  .week-chip{
-    border:1px solid #4A5C93;
-    padding:7px 11px;
-    letter-spacing:0.5px;
-  }
-  .week-chip.today{ background:var(--highlight); border-color:var(--highlight); color:var(--highlight-ink); }
 
   .how-text{
     font-family:'Barlow', sans-serif;
@@ -301,8 +253,9 @@
   }
   .slot-btn.occupied{
     border:1px solid var(--occupied);
-    background:var(--occupied);
-    color:#fff;
+    background:var(--occupied-bg);
+    color:var(--ink);
+    font-weight:600;
   }
   .slot-btn.past{
     border:1px solid var(--line);
@@ -331,7 +284,7 @@
     cursor:pointer;
     font-family:'Barlow', sans-serif;
   }
-  .whole-btn.occupied{ border:1px solid var(--occupied); background:var(--occupied); color:#fff; }
+  .whole-btn.occupied{ border:1px solid var(--occupied); background:var(--occupied-bg); color:var(--ink); font-weight:700; }
   .whole-btn.disabled{ border:1px dashed var(--line); background:#F2F3F7; color:#AEB6CC; cursor:not-allowed; }
   .whole-btn.past{ border:1px solid var(--line); background:#F2F3F7; color:#AEB6CC; cursor:not-allowed; }
 
@@ -348,7 +301,7 @@
     cursor:pointer;
     font-family:'Barlow', sans-serif;
   }
-  .chair-btn.occupied{ border:1px solid var(--occupied); background:var(--occupied); color:#fff; }
+  .chair-btn.occupied{ border:1px solid var(--occupied); background:var(--occupied-bg); color:var(--ink); font-weight:700; }
   .chair-btn.blocked{ border:1px dashed var(--line); background:#F2F3F7; color:#AEB6CC; cursor:not-allowed; }
   .chair-btn.past{ border:1px solid var(--line); background:#F2F3F7; color:#AEB6CC; cursor:not-allowed; }
 
@@ -471,17 +424,11 @@
 
 <header class="top">
   <div class="wrap">
-    <div class="brand-row">
-      <div class="brand"><span class="dot"></span>Salas de reunião</div>
-      <div class="how-text">Instruções de como reservar no rodapé da página.</div>
-    </div>
+    <div class="brand"><span class="dot"></span>Salas de reunião</div>
     <div class="brand-sub" id="week-label">semana atual</div>
     <div class="week-nav-row">
       <input type="date" id="date-picker" class="date-picker" aria-label="Escolher data">
-      <button type="button" id="today-btn" class="week-nav-btn text-btn">Hoje</button>
-      <button type="button" id="week-prev" class="week-nav-btn" aria-label="Semana anterior">←</button>
-      <div class="week-strip" id="week-strip"></div>
-      <button type="button" id="week-next" class="week-nav-btn" aria-label="Próxima semana">→</button>
+      <div class="how-text">Instruções de como reservar no rodapé da página.</div>
     </div>
   </div>
 </header>
@@ -606,6 +553,7 @@
 
   var today = new Date();
   var currentMonday = getMonday(today);
+  var selectedDate = today;
 
   var weekDays = [];
   function computeWeekDays(mondayDate){
@@ -622,15 +570,8 @@
   var MONTH_NAMES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 
   function goToDate(dateObj){
+    selectedDate = dateObj;
     currentMonday = getMonday(dateObj);
-    weekDays = computeWeekDays(currentMonday);
-    renderAll();
-  }
-
-  function shiftWeek(delta){
-    var newMonday = new Date(currentMonday);
-    newMonday.setDate(newMonday.getDate() + delta * 7);
-    currentMonday = newMonday;
     weekDays = computeWeekDays(currentMonday);
     renderAll();
   }
@@ -764,15 +705,6 @@
   }
 
   function renderWeekStrip(){
-    var strip = document.getElementById('week-strip');
-    strip.innerHTML = '';
-    var todayISO = toISODate(new Date());
-    weekDays.forEach(function(d){
-      var chip = document.createElement('div');
-      chip.className = 'week-chip' + (toISODate(d) === todayISO ? ' today' : '');
-      chip.textContent = DAY_NAMES[d.getDay()] + ' ' + pad(d.getDate()) + '/' + pad(d.getMonth()+1);
-      strip.appendChild(chip);
-    });
     var startLabel = MONTH_NAMES[weekDays[0].getMonth()] + '/' + weekDays[0].getFullYear();
     var endLabel = MONTH_NAMES[weekDays[4].getMonth()] + '/' + weekDays[4].getFullYear();
     var monthLabel = startLabel === endLabel ? startLabel : startLabel + ' – ' + endLabel;
@@ -781,7 +713,7 @@
       pad(weekDays[0].getDate()) + '/' + pad(weekDays[0].getMonth()+1) +
       ' a ' + pad(weekDays[4].getDate()) + '/' + pad(weekDays[4].getMonth()+1);
     var picker = document.getElementById('date-picker');
-    if (document.activeElement !== picker){ picker.value = toISODate(currentMonday); }
+    if (document.activeElement !== picker){ picker.value = toISODate(selectedDate); }
   }
 
   function renderRoomButtons(){
@@ -1074,9 +1006,6 @@
     renderBoard();
   }
 
-  document.getElementById('week-prev').addEventListener('click', function(){ shiftWeek(-1); });
-  document.getElementById('week-next').addEventListener('click', function(){ shiftWeek(1); });
-  document.getElementById('today-btn').addEventListener('click', function(){ goToDate(new Date()); });
   document.getElementById('date-picker').addEventListener('change', function(e){
     if (!e.target.value) return;
     var parts = e.target.value.split('-');
