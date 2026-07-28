@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Reserva de salas</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800;900&family=Inter:wght@400;500;600&display=swap');
 
@@ -52,6 +51,13 @@
 
   header.top .wrap{ display:flex; flex-direction:column; gap:6px; }
 
+  .brand-row{
+    display:flex;
+    align-items:baseline;
+    flex-wrap:wrap;
+    gap:14px;
+  }
+
   .brand{
     font-family:'Barlow', sans-serif;
     font-weight:800;
@@ -72,11 +78,13 @@
     letter-spacing:1px;
     text-transform:uppercase;
     color:#B7C3E8;
+    margin-top:8px;
   }
 
   .week-nav-row{
     display:flex;
     align-items:center;
+    flex-wrap:wrap;
     gap:10px;
     margin-top:14px;
   }
@@ -87,7 +95,7 @@
     flex-wrap:wrap;
     font-family:'Barlow', sans-serif;
     font-weight:600;
-    font-size:12.5px;
+    font-size:13.5px;
     text-transform:uppercase;
   }
 
@@ -95,31 +103,54 @@
     background:transparent;
     border:1px solid #4A5C93;
     color:var(--board-ink);
-    width:30px;
-    height:30px;
+    width:32px;
+    height:32px;
     border-radius:8px;
     cursor:pointer;
     font-size:14px;
     flex:none;
     transition:border-color .15s, color .15s;
   }
+  .week-nav-btn.text-btn{
+    width:auto;
+    padding:0 12px;
+    font-family:'Barlow', sans-serif;
+    font-weight:700;
+    font-size:12.5px;
+    text-transform:uppercase;
+    letter-spacing:0.3px;
+  }
   .week-nav-btn:hover:not(:disabled){ border-color:var(--highlight); color:var(--highlight); }
   .week-nav-btn:disabled{ opacity:0.3; cursor:not-allowed; }
 
+  .date-picker{
+    background:transparent;
+    border:1px solid #4A5C93;
+    color:var(--board-ink);
+    border-radius:8px;
+    height:32px;
+    padding:0 10px;
+    font-family:'Barlow', sans-serif;
+    font-weight:600;
+    font-size:13px;
+    cursor:pointer;
+    color-scheme:dark;
+  }
+  .date-picker:hover{ border-color:var(--highlight); }
+
   .week-chip{
     border:1px solid #4A5C93;
-    padding:6px 10px;
+    padding:7px 11px;
     letter-spacing:0.5px;
   }
   .week-chip.today{ background:var(--highlight); border-color:var(--highlight); color:var(--highlight-ink); }
-  .week-chip.outside{ opacity:0.35; }
 
   .how-text{
-    margin-top:14px;
-    font-family:'Inter', sans-serif;
-    font-size:12px;
+    font-family:'Barlow', sans-serif;
+    font-weight:600;
+    font-size:14px;
     letter-spacing:0.2px;
-    color:#B7C3E8;
+    color:var(--highlight);
   }
 
   .panel{
@@ -209,7 +240,7 @@
 
   .board{
     display:grid;
-    grid-template-columns:78px repeat(5, minmax(0,1fr));
+    grid-template-columns:86px repeat(5, minmax(0,1fr));
     border:1px solid var(--line);
     border-radius:10px;
     overflow:hidden;
@@ -220,23 +251,22 @@
     color:var(--board-ink);
     font-family:'Barlow', sans-serif;
     font-weight:600;
-    font-size:11px;
+    font-size:12.5px;
     text-align:center;
-    padding:9px 4px;
+    padding:10px 4px;
     letter-spacing:0.6px;
     text-transform:uppercase;
   }
-  .board .day-head .num{ font-size:15px; font-weight:800; display:block; margin-top:2px; }
+  .board .day-head .num{ font-size:17px; font-weight:800; display:block; margin-top:2px; }
   .board .day-head.corner{ background:var(--board); }
-  .board .day-head.outside{ opacity:0.4; }
 
   .time-label{
     font-family:'Barlow', sans-serif;
     font-weight:600;
-    font-size:11.5px;
+    font-size:13.5px;
     color:var(--ink-soft);
     background:#F5F7FB;
-    padding:7px 6px;
+    padding:8px 8px;
     text-align:right;
     border-top:1px solid var(--line);
     display:flex;
@@ -247,8 +277,8 @@
   .cell{
     border-top:1px solid var(--line);
     border-left:1px solid var(--line);
-    padding:3px;
-    min-height:34px;
+    padding:4px;
+    min-height:42px;
     display:flex;
     align-items:stretch;
   }
@@ -258,11 +288,11 @@
     border:1px dashed var(--available);
     background:var(--available-bg);
     color:var(--available);
-    font-size:11px;
+    font-size:13px;
     font-weight:500;
     border-radius:6px;
     cursor:pointer;
-    padding:4px 2px;
+    padding:5px 3px;
     line-height:1.25;
     font-family:'Inter', sans-serif;
     overflow:hidden;
@@ -286,10 +316,10 @@
     flex:1;
     display:flex;
     flex-direction:column;
-    gap:2px;
+    gap:3px;
   }
   .whole-btn{
-    font-size:9.5px;
+    font-size:11px;
     font-weight:600;
     text-transform:uppercase;
     letter-spacing:0.3px;
@@ -297,7 +327,7 @@
     background:var(--available-bg);
     color:var(--available);
     border-radius:5px;
-    padding:2px;
+    padding:3px;
     cursor:pointer;
     font-family:'Barlow', sans-serif;
   }
@@ -305,16 +335,16 @@
   .whole-btn.disabled{ border:1px dashed var(--line); background:#F2F3F7; color:#AEB6CC; cursor:not-allowed; }
   .whole-btn.past{ border:1px solid var(--line); background:#F2F3F7; color:#AEB6CC; cursor:not-allowed; }
 
-  .chairs-row{ display:flex; gap:2px; }
+  .chairs-row{ display:flex; gap:3px; }
   .chair-btn{
     flex:1;
-    font-size:10px;
+    font-size:12px;
     font-weight:600;
     border:1px dashed var(--available);
     background:var(--available-bg);
     color:var(--available);
     border-radius:4px;
-    padding:2px 0;
+    padding:3px 0;
     cursor:pointer;
     font-family:'Barlow', sans-serif;
   }
@@ -427,13 +457,13 @@
   }
 
   @media (max-width:640px){
-    .board{ grid-template-columns:52px repeat(5, minmax(0,1fr)); }
-    .time-label{ font-size:9.5px; padding:6px 2px; }
-    .day-head{ font-size:9px; }
-    .day-head .num{ font-size:12px; }
-    .slot-btn{ font-size:9.5px; }
-    .whole-btn{ font-size:8px; }
-    .chair-btn{ font-size:8.5px; }
+    .board{ grid-template-columns:58px repeat(5, minmax(0,1fr)); }
+    .time-label{ font-size:11px; padding:6px 3px; }
+    .day-head{ font-size:10.5px; }
+    .day-head .num{ font-size:14px; }
+    .slot-btn{ font-size:11px; }
+    .whole-btn{ font-size:9.5px; }
+    .chair-btn{ font-size:10.5px; }
   }
 </style>
 </head>
@@ -441,14 +471,18 @@
 
 <header class="top">
   <div class="wrap">
-    <div class="brand"><span class="dot"></span>Salas de reunião</div>
+    <div class="brand-row">
+      <div class="brand"><span class="dot"></span>Salas de reunião</div>
+      <div class="how-text">Instruções de como reservar no rodapé da página.</div>
+    </div>
     <div class="brand-sub" id="week-label">semana atual</div>
     <div class="week-nav-row">
+      <input type="date" id="date-picker" class="date-picker" aria-label="Escolher data">
+      <button type="button" id="today-btn" class="week-nav-btn text-btn">Hoje</button>
       <button type="button" id="week-prev" class="week-nav-btn" aria-label="Semana anterior">←</button>
       <div class="week-strip" id="week-strip"></div>
       <button type="button" id="week-next" class="week-nav-btn" aria-label="Próxima semana">→</button>
     </div>
-    <div class="how-text">Instruções de como reservar no rodapé da página.</div>
   </div>
 </header>
 
@@ -487,10 +521,9 @@
     <h2 class="section-title">Como funciona</h2>
     <p class="rules">
       Reservas começam em blocos de <b>30 minutos</b>, mas você escolhe a duração (30 min, 1h, 1h30 etc.) conforme os horários
-      livres em seguida. É possível reservar qualquer dia útil do mês atual, navegando pelas semanas com as setas no topo. Qualquer pessoa com este link pode reservar.
+      livres em seguida. Escolha qualquer data no calendário do topo, ou navegue semana a semana com as setas — não há limite de mês. Qualquer pessoa com este link pode reservar.
       Para <b>cancelar</b>, informe o PIN de 4 dígitos definido no momento da reserva. Nas salas pequenas, você pode reservar
       a sala inteira ou apenas uma das três cadeiras — se a sala inteira estiver reservada, as cadeiras ficam bloqueadas, e vice-versa.
-      Você também pode informar e-mails de participantes para que recebam um convite automático.
     </p>
   </div>
 
@@ -504,8 +537,6 @@
     <select id="book-duration"></select>
     <label for="book-name">Seu nome</label>
     <input type="text" id="book-name" maxlength="60" placeholder="Nome e sobrenome" autocomplete="off">
-    <label for="book-emails">E-mails dos participantes (opcional)</label>
-    <input type="text" id="book-emails" placeholder="ana@dobro.com, joao@dobro.com" autocomplete="off">
     <label for="book-pin">PIN de 4 dígitos (para cancelar depois)</label>
     <input type="text" id="book-pin" maxlength="4" inputmode="numeric" placeholder="0000" autocomplete="off">
     <div class="error" id="book-error">Preencha nome e um PIN de 4 números.</div>
@@ -538,15 +569,6 @@
 
   var supabaseReady = SUPABASE_URL.indexOf('http') === 0 && SUPABASE_ANON_KEY.length > 10;
   var sb = supabaseReady ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-
-  var EMAILJS_PUBLIC_KEY = 'SEU_EMAILJS_PUBLIC_KEY_AQUI';
-  var EMAILJS_SERVICE_ID = 'SEU_EMAILJS_SERVICE_ID_AQUI';
-  var EMAILJS_TEMPLATE_ID = 'SEU_EMAILJS_TEMPLATE_ID_AQUI';
-
-  var emailjsReady = EMAILJS_PUBLIC_KEY.indexOf('SEU_') !== 0 &&
-    EMAILJS_SERVICE_ID.indexOf('SEU_') !== 0 &&
-    EMAILJS_TEMPLATE_ID.indexOf('SEU_') !== 0;
-  if (emailjsReady){ emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY }); }
 
   var ROOMS = [
     { id:'musculacao', name:'Musculação', type:'grande' },
@@ -583,25 +605,7 @@
   }
 
   var today = new Date();
-  var currentMonth = today.getMonth();
-  var currentYear = today.getFullYear();
-  var monthStart = new Date(currentYear, currentMonth, 1);
-  var monthEnd = new Date(currentYear, currentMonth + 1, 0);
-
-  var monday = getMonday(today);
-
-  var weekMondays = [];
-  var iter = getMonday(monthStart);
-  while (iter <= monthEnd){
-    weekMondays.push(new Date(iter));
-    iter = new Date(iter);
-    iter.setDate(iter.getDate() + 7);
-  }
-
-  var weekIndex = 0;
-  for (var wi = 0; wi < weekMondays.length; wi++){
-    if (toISODate(weekMondays[wi]) === toISODate(monday)) { weekIndex = wi; break; }
-  }
+  var currentMonday = getMonday(today);
 
   var weekDays = [];
   function computeWeekDays(mondayDate){
@@ -613,14 +617,21 @@
     }
     return days;
   }
-  weekDays = computeWeekDays(weekMondays[weekIndex]);
+  weekDays = computeWeekDays(currentMonday);
 
   var MONTH_NAMES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 
-  function setWeek(idx){
-    if (idx < 0 || idx >= weekMondays.length) return;
-    weekIndex = idx;
-    weekDays = computeWeekDays(weekMondays[weekIndex]);
+  function goToDate(dateObj){
+    currentMonday = getMonday(dateObj);
+    weekDays = computeWeekDays(currentMonday);
+    renderAll();
+  }
+
+  function shiftWeek(delta){
+    var newMonday = new Date(currentMonday);
+    newMonday.setDate(newMonday.getDate() + delta * 7);
+    currentMonday = newMonday;
+    weekDays = computeWeekDays(currentMonday);
     renderAll();
   }
 
@@ -655,7 +666,6 @@
       duration: row.duration || 30,
       name: row.name,
       pin: row.pin,
-      emails: row.emails || '',
       createdAt: row.created_at
     };
   }
@@ -684,7 +694,6 @@
         duration: booking.duration || 30,
         name: booking.name,
         pin: booking.pin,
-        emails: booking.emails || '',
         created_at: booking.createdAt
       });
       if (res.error) throw res.error;
@@ -760,17 +769,19 @@
     var todayISO = toISODate(new Date());
     weekDays.forEach(function(d){
       var chip = document.createElement('div');
-      var outsideMonth = d.getMonth() !== currentMonth;
-      chip.className = 'week-chip' + (toISODate(d) === todayISO ? ' today' : '') + (outsideMonth ? ' outside' : '');
+      chip.className = 'week-chip' + (toISODate(d) === todayISO ? ' today' : '');
       chip.textContent = DAY_NAMES[d.getDay()] + ' ' + pad(d.getDate()) + '/' + pad(d.getMonth()+1);
       strip.appendChild(chip);
     });
+    var startLabel = MONTH_NAMES[weekDays[0].getMonth()] + '/' + weekDays[0].getFullYear();
+    var endLabel = MONTH_NAMES[weekDays[4].getMonth()] + '/' + weekDays[4].getFullYear();
+    var monthLabel = startLabel === endLabel ? startLabel : startLabel + ' – ' + endLabel;
     document.getElementById('week-label').textContent =
-      MONTH_NAMES[currentMonth] + ' de ' + currentYear + ' · semana de ' +
+      monthLabel + ' · semana de ' +
       pad(weekDays[0].getDate()) + '/' + pad(weekDays[0].getMonth()+1) +
       ' a ' + pad(weekDays[4].getDate()) + '/' + pad(weekDays[4].getMonth()+1);
-    document.getElementById('week-prev').disabled = weekIndex <= 0;
-    document.getElementById('week-next').disabled = weekIndex >= weekMondays.length - 1;
+    var picker = document.getElementById('date-picker');
+    if (document.activeElement !== picker){ picker.value = toISODate(currentMonday); }
   }
 
   function renderRoomButtons(){
@@ -811,7 +822,7 @@
     var room = ROOMS.find(function(r){ return r.id === state.activeRoomId; });
     document.getElementById('active-room-name').textContent = room.name;
     document.getElementById('active-room-meta').textContent =
-      room.type === 'grande' ? 'sala grande · reserva integral' : 'sala pequena · sala inteira ou cadeira individual';
+      room.type === 'grande' ? 'sala grande · reserva integral' : 'sala inteira ou cadeira individual';
     renderLegend(room);
 
     var container = document.getElementById('board-container');
@@ -822,8 +833,7 @@
     board.appendChild(makeCorner());
     weekDays.forEach(function(d){
       var head = document.createElement('div');
-      var outsideMonth = d.getMonth() !== currentMonth;
-      head.className = 'day-head' + (outsideMonth ? ' outside' : '');
+      head.className = 'day-head';
       head.innerHTML = DAY_NAMES[d.getDay()] + '<span class="num">' + pad(d.getDate()) + '/' + pad(d.getMonth()+1) + '</span>';
       board.appendChild(head);
     });
@@ -838,7 +848,7 @@
         var dateISO = toISODate(d);
         var cellWrap = document.createElement('div');
         cellWrap.className = 'cell';
-        var past = isPast(d, time) || d.getMonth() !== currentMonth;
+        var past = isPast(d, time);
 
         if (room.type === 'grande'){
           var booking = wholeBooking(room.id, dateISO, time);
@@ -948,27 +958,6 @@
     return h + 'h' + (m ? pad(m) : '');
   }
 
-  function sendBookingEmail(room, booking, emailList){
-    if (!emailjsReady){
-      console.warn('EmailJS não configurado — convites não foram enviados.');
-      return;
-    }
-    var chairLabel = booking.chair === 0 ? (room.type === 'grande' ? '' : 'sala inteira') : 'cadeira ' + booking.chair;
-    var params = {
-      to_emails: emailList.join(','),
-      organizer_name: booking.name,
-      room_name: room.name,
-      chair_label: chairLabel,
-      date: booking.date.split('-').reverse().join('/'),
-      time: booking.time,
-      duration: formatDuration(booking.duration || 30)
-    };
-    emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, params).then(
-      function(){ },
-      function(err){ console.error('Falha ao enviar convites por e-mail:', err); }
-    );
-  }
-
   var pendingBook = null;
   function openBook(room, dateISO, time, chair){
     pendingBook = { roomId: room.id, roomName: room.name, date: dateISO, time: time, chair: chair };
@@ -985,7 +974,6 @@
       durSelect.appendChild(opt);
     });
     document.getElementById('book-name').value = '';
-    document.getElementById('book-emails').value = '';
     document.getElementById('book-pin').value = '';
     document.getElementById('book-error').style.display = 'none';
     document.getElementById('book-overlay').classList.add('show');
@@ -1006,23 +994,11 @@
     var name = document.getElementById('book-name').value.trim();
     var pin = document.getElementById('book-pin').value.trim();
     var duration = parseInt(document.getElementById('book-duration').value, 10) || 30;
-    var emailsRaw = document.getElementById('book-emails').value.trim();
     var err = document.getElementById('book-error');
     if (!name || !/^\d{4}$/.test(pin)){
       err.textContent = 'Preencha nome e um PIN de exatamente 4 números.';
       err.style.display = 'block';
       return;
-    }
-    var emailList = [];
-    if (emailsRaw){
-      emailList = emailsRaw.split(',').map(function(e){ return e.trim(); }).filter(Boolean);
-      var emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      var invalid = emailList.filter(function(e){ return !emailPattern.test(e); });
-      if (invalid.length){
-        err.textContent = 'E-mail inválido: ' + invalid[0] + '. Separe vários e-mails por vírgula.';
-        err.style.display = 'block';
-        return;
-      }
     }
     var fresh = pendingBook;
     if (!fresh) return;
@@ -1042,7 +1018,6 @@
       duration: duration,
       name: name,
       pin: pin,
-      emails: emailList.join(','),
       createdAt: Date.now()
     };
     var ok = await insertBooking(newBooking);
@@ -1050,9 +1025,6 @@
       state.bookings.push(newBooking);
       closeBook();
       renderBoard();
-      if (emailList.length){
-        sendBookingEmail(room, newBooking, emailList);
-      }
     }
   };
 
@@ -1102,15 +1074,15 @@
     renderBoard();
   }
 
-  function checkWeekRollover(){
-    var now = new Date();
-    if (now.getMonth() !== currentMonth || now.getFullYear() !== currentYear){
-      window.location.reload();
-    }
-  }
-
-  document.getElementById('week-prev').addEventListener('click', function(){ setWeek(weekIndex - 1); });
-  document.getElementById('week-next').addEventListener('click', function(){ setWeek(weekIndex + 1); });
+  document.getElementById('week-prev').addEventListener('click', function(){ shiftWeek(-1); });
+  document.getElementById('week-next').addEventListener('click', function(){ shiftWeek(1); });
+  document.getElementById('today-btn').addEventListener('click', function(){ goToDate(new Date()); });
+  document.getElementById('date-picker').addEventListener('change', function(e){
+    if (!e.target.value) return;
+    var parts = e.target.value.split('-');
+    var picked = new Date(parseInt(parts[0],10), parseInt(parts[1],10) - 1, parseInt(parts[2],10));
+    goToDate(picked);
+  });
 
   async function init(){
     if (!supabaseReady){
@@ -1119,7 +1091,6 @@
     await loadBookings();
     renderAll();
     subscribeRealtime();
-    setInterval(checkWeekRollover, 5 * 60 * 1000);
   }
 
   init();
